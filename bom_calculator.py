@@ -35,7 +35,7 @@ from config import NetworkParams as NP
 def _arrondi_sup(valeur):
     """
     Arrondi à l'entier supérieur, sans l'imprécision des décimaux :
-    20000 * 0.35 vaut 7000.000000000001 et donnerait 7001.
+    0.07 * 1200 vaut 84.00000000000001 et donnerait 85.
     """
     return math.ceil(round(valeur, 6))
 

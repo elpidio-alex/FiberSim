@@ -164,7 +164,7 @@ class Database:
     @staticmethod
     def _convertir_montants(cursor):
         """
-        Bases créées avant août 2026 : les montants étaient en FLOAT, qui
+        Anciennes bases : les montants étaient en FLOAT, qui
         perd les centimes au-delà de quelques centaines de milliers d'euros.
         """
         cursor.execute("""

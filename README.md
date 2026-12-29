@@ -63,6 +63,8 @@ Serveur cœur de réseau = 1 (ou 2 en redondance si ≥ 20 cellules)
 Onduleur (UPS) = 1 pour 3 équipements actifs
 
 
+Chaque besoin est couvert par **un seul modèle** : le moins cher dont le stock suffit, à défaut celui qui a le plus de stock. Un besoin sans équipement correspondant est signalé, car il n'est pas chiffré.
+
 Chaque ligne du devis croise ensuite ces quantités théoriques avec le stock réellement disponible dans l'inventaire Excel, afin de signaler toute rupture avant validation du projet.
 
 ---
@@ -121,7 +123,7 @@ fibersim/
 ### Prérequis
 
 - Python 3.11 ou supérieur
-- Un serveur MySQL local ou distant (optionnel — l'application reste utilisable en mode dégradé sans base de données)
+- Un serveur MySQL local ou distant (optionnel — sans base de données, le bouton « Continuer sans compte » donne accès à l'inventaire, au devis et aux exports)
 
 ### Étapes
 
@@ -221,9 +223,20 @@ Le fichier d'inventaire doit contenir une feuille nommée **`Equipements`** avec
 
 ---
 
+## 🧪 Tests
+
+```bash
+python -m unittest discover tests
+```
+
+Les tests n'utilisent pas MySQL.
+
+---
+
 ## 🔒 Sécurité
 
-- Mots de passe jamais stockés en clair : hachage **PBKDF2-HMAC** avec sel aléatoire propre à chaque utilisateur.
+- Mots de passe jamais stockés en clair : hachage **PBKDF2-HMAC** (600 000 itérations) avec sel aléatoire propre à chaque utilisateur.
+- Changer son mot de passe exige le mot de passe actuel ; chacun ne voit que ses propres projets.
 - Identifiants de base de données externalisés via variables d'environnement (`python-dotenv`), jamais codés en dur.
 - Le fichier `.env` réel est exclu du contrôle de version via `.gitignore`.
 
