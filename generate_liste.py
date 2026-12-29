@@ -10,6 +10,8 @@ Génération du fichier Liste.xlsx : base de données des équipements FO.
 """
 import pandas as pd
 
+from config import Paths
+
 equipements = [
     {
         "ID": "EQ001",
@@ -121,6 +123,7 @@ equipements = [
     },
 ]
 
-df = pd.DataFrame(equipements)
-df.to_excel("/home/claude/fibersim/Liste.xlsx", index=False, sheet_name="Equipements")
-print("Fichier généré avec", len(df), "équipements.")
+if __name__ == "__main__":
+    df = pd.DataFrame(equipements)
+    df.to_excel(Paths.LISTE_XLSX, index=False, sheet_name="Equipements")
+    print(f"{Paths.LISTE_XLSX} généré avec {len(df)} équipements.")

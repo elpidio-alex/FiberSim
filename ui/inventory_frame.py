@@ -89,13 +89,17 @@ class EquipmentFormDialog(tk.Toplevel):
                 "Nom Équipement": self.champs["Nom Équipement"].get().strip(),
                 "Type": self.champs["Type"].get().strip(),
                 "Fabricant": self.champs["Fabricant"].get().strip(),
-                "Prix Unitaire (€)": float(self.champs["Prix Unitaire (€)"].get()),
+                "Prix Unitaire (€)": float(
+                    self.champs["Prix Unitaire (€)"].get().replace(",", ".")),
                 "Disponibilité (stock)": int(self.champs["Disponibilité (stock)"].get()),
                 "Spécifications Techniques": self.champs["Spécifications Techniques"].get().strip(),
             }
 
             if not donnees["ID"] or not donnees["Nom Équipement"]:
                 raise ValueError("L'ID et le nom de l'équipement sont obligatoires.")
+            if not (0 <= donnees["Prix Unitaire (€)"] < float("inf")) \
+                    or donnees["Disponibilité (stock)"] < 0:
+                raise ValueError("Le prix et le stock doivent être positifs.")
 
         except ValueError as e:
             messagebox.showerror("Champs invalides", f"Veuillez vérifier vos saisies.\n{e}")
@@ -114,6 +118,9 @@ class InventoryFrame(tk.Frame):
         self.mode_theme = "clair"
 
         self._construire_interface()
+        if self.equipment_manager.est_charge():
+            # Reconnexion : l'inventaire est toujours en memoire
+            self._rafraichir_tableau()
         self._rafraichir_etat_vide()
 
     def _construire_interface(self):

@@ -12,6 +12,8 @@ Aucun fichier n'est charge par defaut : l'utilisateur doit importer un
 fichier Liste.xlsx au demarrage.
 """
 
+import os
+
 import pandas as pd
 
 
@@ -44,6 +46,10 @@ class EquipmentManager:
                     f"Colonnes attendues : {self.COLONNES_ATTENDUES}"
                 )
 
+            df_temp, erreur = self._normaliser(df_temp)
+            if erreur:
+                return False, erreur
+
             self.df = df_temp
             self.chemin_fichier = chemin_fichier
             return True, f"Fichier importé avec succès ({len(self.df)} équipements)."
@@ -56,6 +62,45 @@ class EquipmentManager:
             )
         except Exception as e:
             return False, f"Erreur lors du chargement : {e}"
+
+    @staticmethod
+    def _normaliser(df):
+        """
+        Controle et uniformise les donnees importees. Une case vide ou un
+        ID numerique ferait echouer le devis plus tard, sans explication.
+
+        Retourne : (DataFrame, None) ou (None, message d'erreur)
+        """
+        df = df.dropna(how="all").reset_index(drop=True)
+
+        def texte(valeur):
+            if pd.isna(valeur):
+                return ""
+            if isinstance(valeur, float) and valeur.is_integer():
+                valeur = int(valeur)
+            return str(valeur).strip()
+
+        for colonne in ("ID", "Nom Équipement", "Type", "Fabricant", "Spécifications Techniques"):
+            df[colonne] = df[colonne].map(texte).astype(object)
+
+        def lignes(masque):
+            # +2 : en-tete Excel et numerotation a partir de 1
+            return ", ".join(str(i + 2) for i in df.index[masque][:10])
+
+        if (df["ID"] == "").any():
+            return None, f"ID manquant, ligne(s) : {lignes(df['ID'] == '')}."
+        doublons = df["ID"].duplicated(keep=False)
+        if doublons.any():
+            return None, f"ID en double, ligne(s) : {lignes(doublons)}."
+
+        for colonne in ("Prix Unitaire (€)", "Disponibilité (stock)"):
+            nombres = pd.to_numeric(df[colonne], errors="coerce")
+            invalides = nombres.isna() | (nombres < 0) | (nombres == float("inf"))
+            if invalides.any():
+                return None, f"« {colonne} » vide ou invalide, ligne(s) : {lignes(invalides)}."
+            df[colonne] = nombres.astype(float)
+        df["Disponibilité (stock)"] = df["Disponibilité (stock)"].astype(int)
+        return df, None
 
     def est_charge(self):
         return self.df is not None
@@ -162,7 +207,13 @@ class EquipmentManager:
             return False, "Aucun chemin de fichier défini."
 
         try:
-            self.df.to_excel(chemin_cible, index=False, sheet_name="Equipements")
+            # Sur un classeur existant, ne remplacer que notre feuille :
+            # les autres feuilles de l'utilisateur doivent survivre
+            options = {}
+            if os.path.exists(chemin_cible):
+                options = {"mode": "a", "if_sheet_exists": "replace"}
+            with pd.ExcelWriter(chemin_cible, engine="openpyxl", **options) as classeur:
+                self.df.to_excel(classeur, index=False, sheet_name="Equipements")
             self.chemin_fichier = chemin_cible
             return True, f"Fichier sauvegardé : {chemin_cible}"
         except Exception as e:
