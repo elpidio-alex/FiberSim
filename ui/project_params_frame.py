@@ -11,6 +11,7 @@ Ecran de saisie des parametres du projet urbain
 (surface, densite d'habitants, nombre de cellules souhaite).
 """
 
+import math
 import tkinter as tk
 from tkinter import messagebox
 
@@ -89,12 +90,14 @@ class ProjectParamsFrame(tk.Frame):
     def _valider(self):
         try:
             nom_projet = self.nom_projet_var.get().strip()
-            surface = float(self.surface_var.get())
-            densite = float(self.densite_var.get())
+            surface = float(self.surface_var.get().replace(",", "."))
+            densite = float(self.densite_var.get().replace(",", "."))
             nb_cellules = int(self.cellules_var.get())
 
             if not nom_projet:
                 raise ValueError("Le nom du projet ne peut pas être vide.")
+            if not (math.isfinite(surface) and math.isfinite(densite)):
+                raise ValueError("Les valeurs doivent être des nombres.")
             if surface <= 0 or densite <= 0 or nb_cellules < 0:
                 raise ValueError("Les valeurs doivent être positives.")
 

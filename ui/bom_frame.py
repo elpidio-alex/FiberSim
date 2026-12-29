@@ -26,6 +26,7 @@ class BOMFrame(tk.Frame):
         self.app_state = app_state
         self.inventory_frame = inventory_frame
         self.dernier_resultat = None
+        self.params_devis = None  # parametres ayant servi au dernier devis
         self.mode_theme = "clair"
 
         self._construire_interface()
@@ -46,7 +47,7 @@ class BOMFrame(tk.Frame):
         tk.Button(
             self.toolbar, text="⚙️ Générer le BOM", font=Theme.FONT_NORMAL,
             bg=Theme.PRIMARY, fg="white", relief="flat", cursor="hand2",
-            command=self._generer_bom
+            command=self.generer_bom
         ).pack(side="left", padx=(0, 8))
 
         tk.Button(
@@ -97,7 +98,17 @@ class BOMFrame(tk.Frame):
         )
         self.label_totaux.pack(side="right")
 
+    def _params_courants(self):
+        return {cle: self.app_state.get(cle) for cle in (
+            "nom_projet", "surface_km2", "densite_habitants", "nb_cellules_demande")}
+
     def on_afficher(self):
+        if self.dernier_resultat is not None and self.params_devis != self._params_courants():
+            # Les parametres ont change : ne pas exporter l'ancien devis
+            # sous le nom du nouveau projet
+            self.dernier_resultat = None
+            self.tree.delete(*self.tree.get_children())
+            self.label_totaux.config(text="")
         if "nom_projet" in self.app_state:
             c = Theme.get(self.mode_theme)
             self.label_contexte.config(
@@ -107,11 +118,18 @@ class BOMFrame(tk.Frame):
                 fg=c["text"]
             )
 
-    def _generer_bom(self):
+    def generer_bom(self):
         if "surface_km2" not in self.app_state:
             messagebox.showwarning(
                 "Paramètres manquants",
                 "Veuillez d'abord renseigner les paramètres du projet."
+            )
+            return
+
+        if not self.bom_calculator.equipment_manager.obtenir_tous():
+            messagebox.showwarning(
+                "Inventaire vide",
+                "Importez d'abord un fichier d'équipements dans l'écran Inventaire."
             )
             return
 
@@ -124,6 +142,7 @@ class BOMFrame(tk.Frame):
             equipements_selectionnes=selection,
         )
         self.dernier_resultat = resultat
+        self.params_devis = self._params_courants()
 
         self.tree.delete(*self.tree.get_children())
         for ligne in resultat["lignes"]:
@@ -145,6 +164,15 @@ class BOMFrame(tk.Frame):
             )
         )
 
+        if resultat["besoins_non_couverts"]:
+            origine = "la sélection" if selection else "l'inventaire"
+            messagebox.showwarning(
+                "Devis incomplet",
+                f"Aucun équipement dans {origine} pour : "
+                + ", ".join(resultat["besoins_non_couverts"])
+                + ".\nCes besoins ne sont pas chiffrés dans le total."
+            )
+
         ruptures = [l for l in resultat["lignes"] if not l["stock_suffisant"]]
         if ruptures:
             messagebox.showwarning(
@@ -163,7 +191,7 @@ class BOMFrame(tk.Frame):
         if not self._verifier_bom_genere():
             return
         succes, resultat = self.export_manager.exporter_csv(
-            self.app_state["nom_projet"], self.dernier_resultat
+            self.params_devis["nom_projet"], self.dernier_resultat
         )
         if succes:
             messagebox.showinfo("Export réussi", f"Fichier CSV généré :\n{resultat}")
@@ -174,11 +202,11 @@ class BOMFrame(tk.Frame):
         if not self._verifier_bom_genere():
             return
         params = {
-            "surface_km2": self.app_state["surface_km2"],
-            "densite_habitants": self.app_state["densite_habitants"],
+            "surface_km2": self.params_devis["surface_km2"],
+            "densite_habitants": self.params_devis["densite_habitants"],
         }
         succes, resultat = self.export_manager.exporter_pdf(
-            self.app_state["nom_projet"], self.dernier_resultat, params
+            self.params_devis["nom_projet"], self.dernier_resultat, params
         )
         if succes:
             messagebox.showinfo("Export réussi", f"Fichier PDF généré :\n{resultat}")
@@ -205,9 +233,9 @@ class BOMFrame(tk.Frame):
         ]
 
         succes, resultat = self.db.enregistrer_projet(
-            nom_projet=self.app_state["nom_projet"],
-            surface_km2=self.app_state["surface_km2"],
-            densite_habitants=self.app_state["densite_habitants"],
+            nom_projet=self.params_devis["nom_projet"],
+            surface_km2=self.params_devis["surface_km2"],
+            densite_habitants=self.params_devis["densite_habitants"],
             nb_cellules_estime=self.dernier_resultat["nb_cellules_estime"],
             cout_total_ht=self.dernier_resultat["cout_total_ht"],
             cout_total_ttc=self.dernier_resultat["cout_total_ttc"],
