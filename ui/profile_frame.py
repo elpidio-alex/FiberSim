@@ -68,20 +68,27 @@ class ProfileFrame(tk.Frame):
         self.label_separateur.grid(row=2, column=0, columnspan=2, pady=(14, 6))
 
         # Nouveau mot de passe
+        self.label_password_actuel = tk.Label(self.carte, text="Mot de passe actuel",
+                                               font=Theme.FONT_NORMAL, anchor="w")
+        self.label_password_actuel.grid(row=3, column=0, sticky="w", pady=8, padx=(0, 20))
+        self.entry_password_actuel = tk.Entry(self.carte, font=("Consolas", 10),
+                                               width=LARGEUR_ENTRY, relief="solid", bd=1, show="•")
+        self.entry_password_actuel.grid(row=3, column=1, sticky="ew", pady=8, ipady=4)
+
         self.label_password = tk.Label(self.carte, text="Nouveau mot de passe",
                                         font=Theme.FONT_NORMAL, anchor="w")
-        self.label_password.grid(row=3, column=0, sticky="w", pady=8, padx=(0, 20))
+        self.label_password.grid(row=4, column=0, sticky="w", pady=8, padx=(0, 20))
         self.entry_password = tk.Entry(self.carte, font=("Consolas", 10),
                                         width=LARGEUR_ENTRY, relief="solid", bd=1, show="•")
-        self.entry_password.grid(row=3, column=1, sticky="ew", pady=8, ipady=4)
+        self.entry_password.grid(row=4, column=1, sticky="ew", pady=8, ipady=4)
 
         # Confirmation mot de passe
         self.label_password_confirm = tk.Label(self.carte, text="Confirmer le mot de passe",
                                                  font=Theme.FONT_NORMAL, anchor="w")
-        self.label_password_confirm.grid(row=4, column=0, sticky="w", pady=8, padx=(0, 20))
+        self.label_password_confirm.grid(row=5, column=0, sticky="w", pady=8, padx=(0, 20))
         self.entry_password_confirm = tk.Entry(self.carte, font=("Consolas", 10),
                                                 width=LARGEUR_ENTRY, relief="solid", bd=1, show="•")
-        self.entry_password_confirm.grid(row=4, column=1, sticky="ew", pady=8, ipady=4)
+        self.entry_password_confirm.grid(row=5, column=1, sticky="ew", pady=8, ipady=4)
 
         self.bouton_valider = tk.Button(
             self.carte, text="✅ Enregistrer les modifications", font=Theme.FONT_SUBTITLE,
@@ -89,7 +96,7 @@ class ProfileFrame(tk.Frame):
             activebackground=Theme.PRIMARY_DARK, activeforeground="white",
             command=self._valider
         )
-        self.bouton_valider.grid(row=5, column=0, columnspan=2, sticky="ew",
+        self.bouton_valider.grid(row=6, column=0, columnspan=2, sticky="ew",
                                   pady=(20, 0), ipady=8)
 
         self.carte.grid_columnconfigure(1, weight=1)
@@ -110,6 +117,7 @@ class ProfileFrame(tk.Frame):
         self.entry_email.delete(0, tk.END)
         self.entry_email.insert(0, user["email"])
 
+        self.entry_password_actuel.delete(0, tk.END)
         self.entry_password.delete(0, tk.END)
         self.entry_password_confirm.delete(0, tk.END)
 
@@ -135,8 +143,13 @@ class ProfileFrame(tk.Frame):
                 return
 
         user_id = self.app_state.get("utilisateur_id")
-        if not self.db.is_connected():
+        if user_id is None or not self.db.is_connected():
             messagebox.showerror("MySQL", "Non connecté à la base de données.")
+            return
+
+        if password and not self.db.verifier_mot_de_passe(
+                user_id, self.entry_password_actuel.get()):
+            messagebox.showerror("Erreur", "Le mot de passe actuel est incorrect.")
             return
 
         succes, message = self.db.modifier_utilisateur(
@@ -148,6 +161,7 @@ class ProfileFrame(tk.Frame):
 
         if succes:
             messagebox.showinfo("Profil", message)
+            self.entry_password_actuel.delete(0, tk.END)
             self.entry_password.delete(0, tk.END)
             self.entry_password_confirm.delete(0, tk.END)
             if self.on_profil_modifie:
@@ -167,5 +181,5 @@ class ProfileFrame(tk.Frame):
         self.label_separateur.config(bg=c["card"], fg=c["subtext"])
 
         for lbl in (self.label_username, self.label_email,
-                    self.label_password, self.label_password_confirm):
+                    self.label_password_actuel, self.label_password, self.label_password_confirm):
             lbl.config(bg=c["card"], fg=c["text"])

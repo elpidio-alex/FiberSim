@@ -36,6 +36,7 @@ class Sidebar(tk.Frame):
         self.on_logout = on_logout
         self.mode_theme = mode_theme
         self.repliee = False
+        self.cle_active = None
         self.utilisateur = utilisateur
 
         self.boutons_nav = {}
@@ -103,16 +104,17 @@ class Sidebar(tk.Frame):
 
     # --------------------------------------------------------
     def _naviguer(self, cle):
+        self.on_navigate(cle)
+
+    def marquer_actif(self, cle):
+        """Met en evidence l'ecran affiche (appele a chaque navigation)."""
+        self.cle_active = cle
+        couleurs = Theme.get(self.mode_theme)
         for k, (btn, icone, label) in self.boutons_nav.items():
-            couleurs = Theme.get(self.mode_theme)
             if k == cle:
                 btn.config(bg=Theme.PRIMARY, fg="white")
             else:
                 btn.config(bg=couleurs["sidebar"], fg=couleurs["text"])
-        self.on_navigate(cle)
-
-    def selectionner(self, cle):
-        self._naviguer(cle)
 
     def mettre_a_jour_nom_utilisateur(self, nouveau_nom):
         self.utilisateur["nom_utilisateur"] = nouveau_nom
@@ -173,6 +175,7 @@ class Sidebar(tk.Frame):
             btn.config(bg=couleurs["sidebar"], fg=couleurs["text"],
                        activebackground=couleurs["border"],
                        activeforeground=couleurs["text"])
+        self.marquer_actif(self.cle_active)
 
         self.bouton_theme.config(bg=couleurs["sidebar"], fg=couleurs["subtext"],
                                   activebackground=couleurs["border"])

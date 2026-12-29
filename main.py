@@ -97,13 +97,15 @@ class FiberSimApp(tk.Tk):
         )
         self.frames["parametres"] = ProjectParamsFrame(
             self.zone_contenu, self.app_state,
-            on_params_valides=lambda: self._naviguer("bom")
+            on_params_valides=self._sur_params_valides
         )
         self.frames["bom"] = BOMFrame(
             self.zone_contenu, self.bom_calculator, self.export_manager,
             self.db, self.app_state, self.frames["inventaire"]
         )
-        self.frames["historique"] = HistoryFrame(self.zone_contenu, self.db)
+        self.frames["historique"] = HistoryFrame(
+            self.zone_contenu, self.db, self.app_state
+        )
         self.frames["profil"] = ProfileFrame(
             self.zone_contenu, self.db, self.app_state,
             on_profil_modifie=self._on_profil_modifie
@@ -114,15 +116,19 @@ class FiberSimApp(tk.Tk):
 
         self._appliquer_theme_global()
         self._naviguer("inventaire")
-        self.sidebar.selectionner("inventaire")
 
     def _naviguer(self, cle):
         frame = self.frames.get(cle)
         if frame is None:
             return
         frame.tkraise()
+        self.sidebar.marquer_actif(cle)
         if hasattr(frame, "on_afficher"):
             frame.on_afficher()
+
+    def _sur_params_valides(self):
+        self._naviguer("bom")
+        self.frames["bom"].generer_bom()
 
     def _on_profil_modifie(self, nouveau_nom):
         """Met a jour l'affichage du nom d'utilisateur dans la sidebar."""

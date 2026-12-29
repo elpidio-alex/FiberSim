@@ -237,6 +237,17 @@ class LoginFrame(tk.Frame):
         self.lien_bascule.grid(row=8, column=0)
         self.lien_bascule.bind("<Button-1>", lambda e: self._basculer_mode())
 
+        if not self.db.is_connected():
+            # Sans MySQL, aucun compte n'est verifiable : inventaire, devis
+            # et exports restent accessibles (voir README)
+            tk.Button(
+                self.conteneur, text="Continuer sans compte (hors ligne)",
+                font=Theme.FONT_SMALL, fg=Theme.PRIMARY, bg=Theme.LIGHT_CARD,
+                relief="groove", cursor="hand2",
+                command=lambda: self.on_login_success(
+                    {"id": None, "nom_utilisateur": "Invité"})
+            ).grid(row=9, column=0, ipady=6, pady=(14, 0), sticky="ew")
+
         self.conteneur.grid_columnconfigure(0, weight=1)
         self.entry_password.bind("<Return>", lambda e: self._soumettre())
 
@@ -273,8 +284,8 @@ class LoginFrame(tk.Frame):
             else:
                 messagebox.showerror("Erreur", message)
         else:
-            succes, user = self.db.verifier_utilisateur(username, password)
+            succes, resultat = self.db.verifier_utilisateur(username, password)
             if succes:
-                self.on_login_success(user)
+                self.on_login_success(resultat)
             else:
-                messagebox.showerror("Échec", "Nom d'utilisateur ou mot de passe incorrect.")
+                messagebox.showerror("Échec", resultat)

@@ -17,9 +17,10 @@ from config import Theme
 
 
 class HistoryFrame(tk.Frame):
-    def __init__(self, master, db):
+    def __init__(self, master, db, app_state):
         super().__init__(master)
         self.db = db
+        self.app_state = app_state
         self.mode_theme = "clair"
 
         self._construire_interface()
@@ -70,12 +71,12 @@ class HistoryFrame(tk.Frame):
         self.tree.pack(fill="both", expand=True, padx=30, pady=(0, 20))
 
     def on_afficher(self):
+        self.tree.delete(*self.tree.get_children())
         if not self.db.is_connected():
             messagebox.showerror("MySQL", "Non connecté à la base de données.")
             return
 
-        self.tree.delete(*self.tree.get_children())
-        projets = self.db.lister_projets()
+        projets = self.db.lister_projets(self.app_state.get("utilisateur_id"))
         for p in projets:
             self.tree.insert("", "end", iid=str(p["id"]), values=(
                 p["id"], p["nom_projet"], p["surface_km2"],
@@ -96,7 +97,7 @@ class HistoryFrame(tk.Frame):
             return
 
         projet_id = int(selection[0])
-        if self.db.supprimer_projet(projet_id):
+        if self.db.supprimer_projet(projet_id, self.app_state.get("utilisateur_id")):
             self.on_afficher()
         else:
             messagebox.showerror("Erreur", "La suppression a échoué.")

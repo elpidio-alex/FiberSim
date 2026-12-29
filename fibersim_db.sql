@@ -28,11 +28,11 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
 CREATE TABLE IF NOT EXISTS projets (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nom_projet VARCHAR(150) NOT NULL,
-    surface_km2 FLOAT NOT NULL,
+    surface_km2 DOUBLE NOT NULL,
     densite_habitants INT NOT NULL,
     nb_cellules_estime INT NOT NULL,
-    cout_total_ht FLOAT NOT NULL,
-    cout_total_ttc FLOAT NOT NULL,
+    cout_total_ht DECIMAL(15,2) NOT NULL,
+    cout_total_ttc DECIMAL(15,2) NOT NULL,
     date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
     utilisateur_id INT,
     FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs(id)
@@ -48,8 +48,8 @@ CREATE TABLE IF NOT EXISTS devis_lignes (
     equipement_id VARCHAR(20),
     nom_equipement VARCHAR(200),
     quantite INT NOT NULL,
-    prix_unitaire FLOAT NOT NULL,
-    prix_total FLOAT NOT NULL,
+    prix_unitaire DECIMAL(15,2) NOT NULL,
+    prix_total DECIMAL(15,2) NOT NULL,
     stock_suffisant TINYINT(1) DEFAULT 1,
     FOREIGN KEY (projet_id) REFERENCES projets(id)
         ON DELETE CASCADE
