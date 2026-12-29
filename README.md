@@ -24,7 +24,7 @@
 
 À partir de simples paramètres géographiques et démographiques (surface, densité de population, nombre de cellules souhaité), FiberSim calcule automatiquement les besoins matériels réels du projet — câblage, équipements actifs, boîtiers de raccordement, terminaux abonnés — en croisant ces besoins avec un inventaire d'équipements disponible, puis génère un **devis exportable** (CSV et PDF) prêt à être partagé avec un client ou une équipe technique.
 
-Le projet a été conçu et développé par **Elpidio Alexis AMOUSSOU**, étudiant en Cybersécurité à l'iPNet Institute of Technology, dans le cadre d'un sprint personnel de 5 projets Python.
+Le projet a été conçu et développé par **Elpidio Alexis AMOUSSOU**, étudiant en L1 Cybersécurité à l'iPNet Institute of Technology, dans le cadre d'un sprint personnel de 5 projets Python.
 
 ---
 
@@ -273,6 +273,6 @@ Ce projet est distribué sous licence **MIT**. Voir le fichier `LICENSE` pour pl
 
 *Développé avec 💜 et ☕ dans le cadre d'un sprint de 5 projets Python en cybersécurité — Projet 5/5.*
 
-**#Python #Cybersécurité #IPNET #L2Cybersécurité**
+**#Python #Cybersécurité #IPNET #L1Cybersécurité**
 
 </div>
