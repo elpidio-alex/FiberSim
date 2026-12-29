@@ -12,7 +12,9 @@ Export du devis genere (BOM) au format CSV et PDF (reportlab).
 
 import csv
 import os
+import re
 from datetime import datetime
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -26,6 +28,21 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from config import Paths, Theme
 
 
+def _nom_fichier(nom_projet, extension):
+    """Construit un nom de fichier valide, quel que soit le nom du projet."""
+    propre = re.sub(r"[^\w.-]+", "_", nom_projet).strip("._")[:80] or "projet"
+    return f"devis_{propre}_{datetime.now():%Y%m%d_%H%M%S}.{extension}"
+
+
+def _cellule(texte):
+    """
+    Neutralise les formules : Excel exécuterait une cellule de texte
+    commençant par =, +, - ou @ à l'ouverture du CSV.
+    """
+    texte = str(texte)
+    return "'" + texte if texte[:1] in ("=", "+", "-", "@", "\t", "\r") else texte
+
+
 class ExportManager:
     """Genere les fichiers d'export CSV et PDF du devis FiberSim."""
 
@@ -37,14 +54,13 @@ class ExportManager:
     # --------------------------------------------------------
     def exporter_csv(self, nom_projet, bom_resultat, chemin_sortie=None):
         if chemin_sortie is None:
-            horodatage = datetime.now().strftime("%Y%m%d_%H%M%S")
-            nom_fichier = f"devis_{nom_projet.replace(' ', '_')}_{horodatage}.csv"
+            nom_fichier = _nom_fichier(nom_projet, "csv")
             chemin_sortie = os.path.join(Paths.EXPORTS_DIR, nom_fichier)
 
         try:
             with open(chemin_sortie, mode="w", newline="", encoding="utf-8-sig") as f:
                 writer = csv.writer(f, delimiter=";")
-                writer.writerow(["Devis FiberSim -", nom_projet])
+                writer.writerow(["Devis FiberSim -", _cellule(nom_projet)])
                 writer.writerow(["Date", datetime.now().strftime("%d/%m/%Y %H:%M")])
                 writer.writerow(["Population totale", bom_resultat["population_totale"]])
                 writer.writerow(["Nombre de cellules estime", bom_resultat["nb_cellules_estime"]])
@@ -56,9 +72,9 @@ class ExportManager:
                 ])
                 for ligne in bom_resultat["lignes"]:
                     writer.writerow([
-                        ligne["equipement_id"],
-                        ligne["nom_equipement"],
-                        ligne["type"],
+                        _cellule(ligne["equipement_id"]),
+                        _cellule(ligne["nom_equipement"]),
+                        _cellule(ligne["type"]),
                         ligne["quantite"],
                         f"{ligne['prix_unitaire']:.2f}",
                         f"{ligne['prix_total']:.2f}",
@@ -82,8 +98,7 @@ class ExportManager:
         params_projet : dict avec surface_km2, densite_habitants, nb_cellules_demande
         """
         if chemin_sortie is None:
-            horodatage = datetime.now().strftime("%Y%m%d_%H%M%S")
-            nom_fichier = f"devis_{nom_projet.replace(' ', '_')}_{horodatage}.pdf"
+            nom_fichier = _nom_fichier(nom_projet, "pdf")
             chemin_sortie = os.path.join(Paths.EXPORTS_DIR, nom_fichier)
 
         try:
@@ -113,7 +128,7 @@ class ExportManager:
             elements = []
 
             elements.append(Paragraph("FiberSim — Devis de Déploiement FO", style_titre))
-            elements.append(Paragraph(f"Projet : {nom_projet}", style_soustitre))
+            elements.append(Paragraph(f"Projet : {escape(nom_projet)}", style_soustitre))
             elements.append(Paragraph(
                 f"Date d'émission : {datetime.now().strftime('%d/%m/%Y %H:%M')}",
                 style_normal
@@ -148,7 +163,7 @@ class ExportManager:
                 statut_stock = "OK" if ligne["stock_suffisant"] else "RUPTURE"
                 data_bom.append([
                     ligne["equipement_id"],
-                    Paragraph(ligne["nom_equipement"], style_normal),
+                    Paragraph(escape(ligne["nom_equipement"]), style_normal),
                     str(ligne["quantite"]),
                     f"{ligne['prix_unitaire']:.2f}",
                     f"{ligne['prix_total']:.2f}",
